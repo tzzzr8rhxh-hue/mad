@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>ZX Atomic</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+<style>
+:root{
+  --bg:#070600;
+  --gold:#ffcc33;
+  --gold2:#ff9900;
+  --off:#555;
+  --glass:rgba(255,215,0,.08);
+}
+*{box-sizing:border-box;font-family:Segoe UI,system-ui}
+
+html,body{
+  margin:0;height:100%;
+  background:var(--bg);
+  color:#fff8dc;
+  overflow:hidden;
+}
+
+canvas{
+  position:fixed;
+  inset:0;
+  z-index:0;
+}
+
+/* APP */
+.app{
+  position:relative;
+  z-index:2;
+  height:100%;
+  display:flex;
+}
+
+/* SIDEBAR */
+.sidebar{
+  width:0;
+  overflow:hidden;
+  background:#050400;
+  border-right:1px solid #ffcc3344;
+  transition:.4s;
+  padding-top:60px;
+}
+.sidebar.open{width:220px}
+.sidebar button{
+  width:100%;
+  padding:14px;
+  background:none;
+  border:none;
+  color:#ffd966;
+  font-weight:700;
+  text-align:left;
+}
+
+/* MAIN */
+.main{
+  flex:1;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  display:flex;
+  justify-content:flex-start;
+  padding:40px 0;
+}
+.main.login-center{
+  justify-content:center;
+  align-items:center;
+  padding:0;
+}
+
+/* TOPBAR */
+.topbar{
+  position:fixed;
+  top:12px;left:12px;right:12px;
+  display:none;
+  justify-content:space-between;
+  align-items:center;
+  z-index:5;
+}
+.menu{font-size:26px;cursor:pointer;color:#ffcc33}
+.brand{font-weight:900;color:#ffd700}
+.status{display:flex;align-items:center;gap:6px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#00ff5a}
+
+/* CARD */
+.card{
+  width:580px;
+  max-width:95%;
+  margin:0 auto 40px;
+  background:var(--glass);
+  border-radius:18px;
+  padding:26px;
+  backdrop-filter:blur(6px);
+  animation:slide .6s ease;
+}
+@keyframes slide{
+  from{opacity:0;transform:translateY(-40px)}
+  to{opacity:1;transform:none}
+}
+
+.page{display:none}
+.page.active{display:block}
+
+/* INPUT */
+input,textarea{
+  width:100%;
+  padding:14px;
+  background:#0a0800;
+  border:none;
+  border-radius:12px;
+  color:white;
+  margin-bottom:14px;
+}
+
+/* GRID */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.item{
+  background:#0a0800;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid #ffcc3344;
+}
+.desc{font-size:12px;color:#ffd966;margin:6px 0}
+
+/* TOGGLE */
+.toggle{
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+  background:var(--off);
+  color:white;
+}
+.toggle.on{
+  background:linear-gradient(90deg,var(--gold2),var(--gold));
+}
+
+/* SLIDER */
+.range-box{margin-top:18px}
+.range-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-weight:700;
+}
+.range-value{
+  color:#ffcc33;
+  font-size:14px;
+}
+
+/* BUTTON */
+.btn{
+  width:100%;
+  padding:14px;
+  margin-top:14px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(90deg,var(--gold2),var(--gold));
+  color:black;
+  font-weight:900;
+  cursor:pointer;
+}
+
+/* LOADER */
+.loader{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.5);
+  z-index:9999;
+}
+.loader div{
+  width:32px;
+  height:32px;
+  border:4px solid #ffcc3344;
+  border-top-color:#ffcc33;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+
+<body>
+<canvas id="bg"></canvas>
+
+<audio id="sClick" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+<audio id="sOk" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+<audio id="sFail" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <button onclick="navigate('home')">Fitur</button>
+    <button onclick="navigate('info')">Informasi</button>
+    <button onclick="navigate('contact')">Contact Developer</button>
+  </div>
+
+  <div class="main login-center" id="mainWrap">
+    <div class="topbar" id="topbar">
+      <div class="menu" onclick="toggleSidebar()">☰</div>
+      <div>
+        <div class="brand">ZX Atomic</div>
+        <div class="status"><div class="dot"></div>ONLINE</div>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="card page active" id="pageLogin">
+      <input id="inputKey" placeholder="License Key">
+      <button class="btn" onclick="doLogin()">LOGIN</button>
+    </div>
+
+    <!-- HOME -->
+    <div class="card page" id="home">
+      <div class="grid">
+        <div class="item"><b>High Sensitivity</b><div class="desc">Meningkatkan sensitivitas aim</div><button class="toggle" onclick="toggleFeature(this)">OFF</button></div>
+        <div class="item"><b>Aim Assist</b><div class="desc">Mengoptimalkan bidikan kepada kepala musuh</div><button class="toggle" onclick="toggleFeature(this)">OFF</button></div>
+        <div class="item"><b>Touch Movement High</b><div class="desc">Meningkatkan kecepatan pergeseran layar</div><button class="toggle" onclick="toggleFeature(this)">OFF</button></div>
+        <div class="item"><b>Dpi Extra</b><div class="desc">Mengoptimalkan sistem Dpi device</div><button class="toggle" onclick="toggleFeature(this)">OFF</button></div>
+      </div>
+
+      <div class="range-box">
+        <div class="range-head">
+          <span>Sensitivity XY</span>
+          <span class="range-value" id="sensValue">0.0</span>
+        </div>
+        <input id="sensSlider" type="range" min="0" max="9.9" step="0.1" value="0">
+      </div>
+
+      <button class="btn" onclick="optimize()">Optimize Sensitivity</button>
+      <button class="btn" onclick="openGame()">Open Game</button>
+    </div>
+
+    <div class="card page" id="info">
+      <b>Realtime Device Info</b>
+      <p id="deviceInfo"></p>
+    </div>
+
+    <div class="card page" id="contact">
+      <input id="waName" placeholder="Full Name">
+      <input id="waNumber" placeholder="WhatsApp Number">
+      <textarea id="waMsg" placeholder="Message"></textarea>
+      <button class="btn" onclick="sendWA()">SEND MESSAGE</button>
+    </div>
+  </div>
+</div>
+
+<div class="loader" id="loader"><div></div></div>
+
+<script>
+const ADMIN_CODE="madzzz";
+const $=id=>document.getElementById(id);
+
+/* BASIC */
+function playSound(id){$(id).currentTime=0;$(id).play()}
+function toggleSidebar(){playSound('sClick');$('sidebar').classList.toggle('open')}
+function navigate(page){
+  playSound('sClick');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  $(page).classList.add('active');
+  $('sidebar').classList.remove('open');
+}
+
+/* LOGIN */
+function doLogin(){
+  playSound('sClick');
+  if(!$('inputKey').value)return alert("Key kosong");
+  const code=prompt("Input Code Admin");
+  if(code!==ADMIN_CODE){playSound('sFail');return alert("Invalid")}
+  $('pageLogin').classList.remove('active');
+  $('home').classList.add('active');
+  $('topbar').style.display="flex";
+  $('mainWrap').classList.remove('login-center');
+  playSound('sOk');
+}
+
+/* FEATURES */
+function toggleFeature(btn){
+  playSound('sClick');
+  $('loader').style.display="flex";
+  setTimeout(()=>{
+    $('loader').style.display="none";
+    btn.classList.toggle("on");
+    btn.textContent=btn.classList.contains("on")?"ON":"OFF";
+    playSound('sOk');
+  },700);
+}
+
+function optimize(){
+  playSound('sClick');
+  $('loader').style.display="flex";
+  setTimeout(()=>{$('loader').style.display="none";playSound('sOk')},900);
+}
+function openGame(){location.href="freefire://"}
+function sendWA(){
+  if(!$('waName').value||!$('waMsg').value)return alert("Data belum lengkap");
+  const adminWA="6287833947151";
+  const text=`Halo Admin ZX Atomic%0ANama: ${$('waName').value}%0APesan: ${$('waMsg').value}`;
+  window.open(`https://wa.me/${adminWA}?text=${text}`,"_blank");
+}
+
+/* DEVICE INFO */
+$('deviceInfo').innerHTML=
+`Platform: ${navigator.platform}<br>
+User Agent: ${navigator.userAgent}<br>
+Resolusi: ${screen.width} x ${screen.height}<br>
+Bahasa: ${navigator.language}<br>
+Status Online: ${navigator.onLine?"Online":"Offline"}`;
+
+/* SLIDER REALTIME */
+const slider=$('sensSlider');
+const val=$('sensValue');
+slider.addEventListener('input',()=>{
+  val.textContent=parseFloat(slider.value).toFixed(1);
+});
+
+/* PARTICLE (ANTI GLITCH LANDSCAPE) */
+const c=$('bg'),ctx=c.getContext('2d');
+let w,h,p=[],resizeTimer;
+
+function resizeCanvas(){
+  w=c.width=window.innerWidth;
+  h=c.height=window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(resizeCanvas,150);
+});
+
+for(let i=0;i<70;i++){
+  p.push({x:Math.random()*w,y:Math.random()*h,vx:Math.random()-.5,vy:Math.random()-.5});
+}
+
+(function anim(){
+  ctx.clearRect(0,0,w,h);
+  p.forEach(a=>{
+    p.forEach(b=>{
+      let d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<140){
+        ctx.strokeStyle=`rgba(255,204,51,${1-d/140})`;
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y);
+        ctx.stroke();
+      }
+    });
+    ctx.fillStyle="#ffcc33";
+    ctx.fillRect(a.x,a.y,2,2);
+    a.x+=a.vx;a.y+=a.vy;
+    if(a.x<0||a.x>w)a.vx*=-1;
+    if(a.y<0||a.y>h)a.vy*=-1;
+  });
+  requestAnimationFrame(anim);
+})();
+</script>
+</body>
+</html>
